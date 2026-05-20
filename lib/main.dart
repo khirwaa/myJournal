@@ -24,7 +24,9 @@ class MyJournalApp extends StatelessWidget {
     final imageGen = ImageGeneratorService(storage);
 
     return ChangeNotifierProvider(
-      create: (_) => JournalProvider(storage, ai, imageGen)..loadEntries(),
+      create: (_) => JournalProvider(storage, ai, imageGen)
+          ..loadEntries()
+          ..initAi(),
       child: MaterialApp(
         title: 'myJournal',
         debugShowCheckedModeBanner: false,

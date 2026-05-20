@@ -60,7 +60,10 @@ class HomeScreen extends StatelessWidget {
                         ),
                       ),
                 ] else
-                  _EmptyState(),
+                  _EmptyState(
+                    onSeedSample: () => provider.seedSampleEntry(),
+                    saving: provider.saving,
+                  ),
               ],
             ),
       floatingActionButton: FloatingActionButton.extended(
@@ -132,9 +135,12 @@ class _TodaySection extends StatelessWidget {
                 _AreaDot(color: Color(0xFFFFA726)),
                 _AreaDot(color: Color(0xFF26A69A)),
                 SizedBox(width: 8),
-                Text(
-                  'Health · Career · Relationships · Growth · Fun · Environment',
-                  style: TextStyle(color: Colors.white54, fontSize: 11),
+                Expanded(
+                  child: Text(
+                    'Health · Career · Relationships · Growth · Fun · Environment',
+                    style: TextStyle(color: Colors.white54, fontSize: 11),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ],
             ),
@@ -195,6 +201,11 @@ class _AreaDot extends StatelessWidget {
 }
 
 class _EmptyState extends StatelessWidget {
+  final VoidCallback? onSeedSample;
+  final bool saving;
+
+  const _EmptyState({this.onSeedSample, this.saving = false});
+
   @override
   Widget build(BuildContext context) {
     return Padding(
@@ -213,6 +224,20 @@ class _EmptyState extends StatelessWidget {
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
           ),
+          if (onSeedSample != null) ...[
+            const SizedBox(height: 20),
+            TextButton.icon(
+              onPressed: saving ? null : onSeedSample,
+              icon: saving
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.science_outlined, size: 16),
+              label: Text(saving ? 'Loading...' : 'Load sample entry'),
+            ),
+          ],
         ],
       ),
     );

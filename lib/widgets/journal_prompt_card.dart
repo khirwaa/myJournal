@@ -4,8 +4,14 @@ import '../core/theme.dart';
 class JournalPromptCard extends StatefulWidget {
   final String prompt;
   final VoidCallback? onRefresh;
+  final bool loading;
 
-  const JournalPromptCard({super.key, required this.prompt, this.onRefresh});
+  const JournalPromptCard({
+    super.key,
+    required this.prompt,
+    this.onRefresh,
+    this.loading = false,
+  });
 
   @override
   State<JournalPromptCard> createState() => _JournalPromptCardState();
@@ -91,13 +97,36 @@ class _JournalPromptCardState extends State<JournalPromptCard>
                           ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      _displayed,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: AppTheme.textDark,
-                            height: 1.5,
+                    if (widget.loading)
+                      Row(
+                        children: [
+                          const SizedBox(
+                            width: 12,
+                            height: 12,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 1.5,
+                              color: AppTheme.primary,
+                            ),
                           ),
-                    ),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Thinking…',
+                            style:
+                                Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                      color: AppTheme.textLight,
+                                      fontStyle: FontStyle.italic,
+                                    ),
+                          ),
+                        ],
+                      )
+                    else
+                      Text(
+                        _displayed,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                              color: AppTheme.textDark,
+                              height: 1.5,
+                            ),
+                      ),
                   ],
                 ),
               ),

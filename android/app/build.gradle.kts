@@ -21,7 +21,7 @@ android {
 
     defaultConfig {
         applicationId = "com.myjournal.my_journal"
-        minSdk = flutter.minSdkVersion
+        minSdk = 24 // flutter_gemma requires API 24+
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

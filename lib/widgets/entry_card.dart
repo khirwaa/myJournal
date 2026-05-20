@@ -13,7 +13,7 @@ class EntryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dateStr = DateFormat('EEEE, MMMM d').format(entry.date);
+    final dateStr = DateFormat('EEE, MMM d, y').format(entry.date);
     final score = entry.averageScore;
 
     return GestureDetector(

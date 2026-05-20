@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../core/constants.dart';
 import '../core/theme.dart';
@@ -18,6 +19,7 @@ class _JournalScreenState extends State<JournalScreen> {
   final _focusNode = FocusNode();
   String _currentPrompt = '';
   bool _showFollowUp = false;
+  bool _promptLoading = false;
 
   @override
   void initState() {
@@ -25,6 +27,20 @@ class _JournalScreenState extends State<JournalScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<JournalProvider>();
       setState(() => _currentPrompt = provider.getPrompt());
+      _loadPromptAsync(provider);
+    });
+  }
+
+  void _loadPromptAsync(JournalProvider provider) {
+    if (!provider.modelReady) return;
+    setState(() => _promptLoading = true);
+    provider.getOpeningPromptAsync().then((prompt) {
+      if (mounted) {
+        setState(() {
+          _currentPrompt = prompt;
+          _promptLoading = false;
+        });
+      }
     });
   }
 
@@ -44,6 +60,7 @@ class _JournalScreenState extends State<JournalScreen> {
       _currentPrompt = provider.getPrompt();
       _showFollowUp = false;
     });
+    _loadPromptAsync(provider);
   }
 
   @override
@@ -66,9 +83,18 @@ class _JournalScreenState extends State<JournalScreen> {
             Navigator.pop(context);
           },
         ),
-        title: Text(
-          '${areaIndex + 1} of ${kLifeAreas.length}',
-          style: Theme.of(context).textTheme.titleMedium,
+        title: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              '${areaIndex + 1} of ${kLifeAreas.length}',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            Text(
+              DateFormat('MMMM d, y').format(DateTime.now()),
+              style: Theme.of(context).textTheme.labelSmall,
+            ),
+          ],
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(4),
@@ -131,9 +157,11 @@ class _JournalScreenState extends State<JournalScreen> {
                     // AI Prompt
                     JournalPromptCard(
                       prompt: _currentPrompt,
-                      onRefresh: () => setState(() {
-                        _currentPrompt = provider.getPrompt();
-                      }),
+                      loading: _promptLoading,
+                      onRefresh: () {
+                        setState(() => _currentPrompt = provider.getPrompt());
+                        _loadPromptAsync(provider);
+                      },
                     ),
                     const SizedBox(height: 16),
 
@@ -171,19 +199,20 @@ class _JournalScreenState extends State<JournalScreen> {
 
             // Navigation
             _NavigationBar(
-              onBack: provider.canGoBack
+              saving: provider.saving,
+              onBack: provider.canGoBack && !provider.saving
                   ? () {
                       provider.prevArea();
                       _onAreaChanged(provider);
                     }
                   : null,
-              onNext: provider.canGoNext
+              onNext: provider.canGoNext && !provider.saving
                   ? () {
                       provider.nextArea();
                       _onAreaChanged(provider);
                     }
                   : null,
-              onFinish: !provider.canGoNext
+              onFinish: !provider.canGoNext && !provider.saving
                   ? () => _finish(context, provider)
                   : null,
             ),
@@ -196,11 +225,16 @@ class _JournalScreenState extends State<JournalScreen> {
   Future<void> _finish(BuildContext context, JournalProvider provider) async {
     FocusScope.of(context).unfocus();
     final nav = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
     final entry = await provider.finishJournal();
     if (!mounted) return;
     if (entry != null) {
       nav.pushReplacement(
         MaterialPageRoute(builder: (_) => SummaryScreen(entry: entry)),
+      );
+    } else {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not save entry. Please try again.')),
       );
     }
   }
@@ -282,8 +316,14 @@ class _NavigationBar extends StatelessWidget {
   final VoidCallback? onBack;
   final VoidCallback? onNext;
   final VoidCallback? onFinish;
+  final bool saving;
 
-  const _NavigationBar({this.onBack, this.onNext, this.onFinish});
+  const _NavigationBar({
+    this.onBack,
+    this.onNext,
+    this.onFinish,
+    this.saving = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -312,11 +352,18 @@ class _NavigationBar extends StatelessWidget {
               icon: const Icon(Icons.arrow_forward_rounded, size: 18),
               label: const Text('Next'),
             ),
-          if (onFinish != null)
+          if (onFinish != null || saving)
             ElevatedButton.icon(
               onPressed: onFinish,
-              icon: const Icon(Icons.check_rounded, size: 18),
-              label: const Text('Finish'),
+              icon: saving
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Icon(Icons.check_rounded, size: 18),
+              label: Text(saving ? 'Saving...' : 'Finish'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppTheme.accent,
               ),

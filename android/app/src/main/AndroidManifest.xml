@@ -3,6 +3,8 @@
         android:label="my_journal"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+        <!-- Required by flutter_gemma for GPU acceleration -->
+        <uses-native-library android:name="libOpenCL.so" android:required="false"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

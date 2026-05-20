@@ -1,6 +1,7 @@
 ﻿import 'dart:io';
 import 'dart:math';
 import 'dart:ui' as ui;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../core/constants.dart';
 import '../models/life_area.dart';
@@ -11,7 +12,8 @@ class ImageGeneratorService {
 
   ImageGeneratorService(this._storage);
 
-  Future<String> generateMoodArt(
+  /// Returns the saved file path on mobile, null on web (live painter is used instead).
+  Future<String?> generateMoodArt(
     String entryId,
     List<LifeAreaEntry> areas,
     DateTime date,
@@ -25,11 +27,18 @@ class ImageGeneratorService {
     final picture = recorder.endRecording();
     final image = await picture.toImage(size.width.toInt(), size.height.toInt());
     final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (byteData == null) throw Exception('Failed to encode mood art image');
+
+    if (kIsWeb) {
+      // File system not available on web — SummaryScreen uses MoodArtPainter instead.
+      return null;
+    }
 
     final dir = await _storage.getMoodImagesDirectory();
-    final file = File('$dir/$entryId.png');
-    await file.writeAsBytes(byteData!.buffer.asUint8List());
+    if (dir == null) return null;
 
+    final file = File('$dir/$entryId.png');
+    await file.writeAsBytes(byteData.buffer.asUint8List());
     return file.path;
   }
 

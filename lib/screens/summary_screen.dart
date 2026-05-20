@@ -1,22 +1,40 @@
 ﻿import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 import '../core/constants.dart';
 import '../core/theme.dart';
 import '../models/journal_entry.dart';
+import '../providers/journal_provider.dart';
 import '../widgets/mood_art_painter.dart';
 import '../widgets/wheel_of_life_chart.dart';
 
-class SummaryScreen extends StatelessWidget {
+class SummaryScreen extends StatefulWidget {
   final JournalEntry entry;
 
   const SummaryScreen({super.key, required this.entry});
 
   @override
+  State<SummaryScreen> createState() => _SummaryScreenState();
+}
+
+class _SummaryScreenState extends State<SummaryScreen> {
+  late Future<String> _insightsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    final provider = context.read<JournalProvider>();
+    _insightsFuture = provider.generateInsightsAsync(widget.entry.areas);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final entry = widget.entry;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(DateFormat('MMMM d, yyyy').format(entry.date)),
+        title: Text(DateFormat('MMMM d, y').format(entry.date)),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_rounded),
           onPressed: () => Navigator.popUntil(context, (r) => r.isFirst),
@@ -29,6 +47,66 @@ class SummaryScreen extends StatelessWidget {
           children: [
             // Mood art
             _MoodArtSection(entry: entry),
+
+            // Date
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Row(
+                children: [
+                  const Icon(Icons.calendar_today_outlined,
+                      size: 14, color: AppTheme.textLight),
+                  const SizedBox(width: 6),
+                  Text(
+                    DateFormat('EEEE, MMMM d, y').format(entry.date),
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // Insights (async — Gemma when ready, rule-based fallback)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child:
+                  Text('Insights', style: Theme.of(context).textTheme.titleLarge),
+            ),
+            const SizedBox(height: 10),
+            FutureBuilder<String>(
+              future: _insightsFuture,
+              builder: (context, snap) {
+                final text = snap.data ?? '';
+                final loading = !snap.hasData;
+                return Container(
+                  margin: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.cardColor,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppTheme.divider),
+                  ),
+                  child: loading
+                      ? const Row(
+                          children: [
+                            SizedBox(
+                              width: 14,
+                              height: 14,
+                              child: CircularProgressIndicator(strokeWidth: 1.5),
+                            ),
+                            SizedBox(width: 10),
+                            Text('Generating insights…'),
+                          ],
+                        )
+                      : Text(
+                          text,
+                          style:
+                              Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                    height: 1.6,
+                                  ),
+                        ),
+                );
+              },
+            ),
             const SizedBox(height: 24),
 
             // Wheel of Life

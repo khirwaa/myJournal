@@ -30,4 +30,33 @@ Fun & Leisure
 I was listening to music today
 
 Environment
-I enjoy a calm environment with little music playing.
+I enjoy a calm environment.
+
+## IOS Setup
+
+Setup steps you still need to do manually:
+
+iOS — since your Podfile hasn't been generated yet, run flutter create . or open the iOS folder in Xcode, then add to ios/Podfile:
+
+platform :ios, '16.0'
+use_frameworks! :linkage => :static
+Then run cd ios && pod install.
+
+Model download — flutter_gemma doesn't bundle a model; you download it once to the device. To trigger it from your app, call:
+
+context.read<JournalProvider>().downloadAiModel(
+'https://huggingface.co/google/gemma-3-270m-it-litert-preview/resolve/main/gemma-3-270m-it-int4.task',
+);
+
+## Setup
+
+You'll need to accept the Gemma licence on HuggingFace first (free, just requires login). The recommended starting model is Gemma 3 270M IT int4 (~300 MB). You can add a settings screen or a one-time setup prompt to trigger this — provider.modelDownloading and provider.modelDownloadProgress are already exposed for building a progress UI.
+
+What's now wired end-to-end:
+
+When What happens
+App starts initAi() checks if a model is already on the device and loads it
+Journal screen opens Shows a curated prompt immediately; replaces it with a Gemma-generated one (with "Thinking…" spinner) if a model is loaded
+Refresh button tapped Re-runs async Gemma prompt for that area
+Area changes Same — instant curated fallback + async Gemma upgrade
+Summary screen opens Shows "Generating insights…" spinner; replaces with Gemma response or rule-based insights
